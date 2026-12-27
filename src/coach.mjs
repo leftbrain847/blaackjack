@@ -74,13 +74,13 @@ function evsAt(s, rc) {
 export function studyMove(g) {
   const s = spotOf(g);
   const evs = evsAt(s, s.count.rc);
-  return { s, evs, flip: flipPoint(s, bestMove(evs)) };
+  return { s, evs, flip: flipPoint(s, bestMove(evs)), neutral: bestMove(evsAt(s, 0)) };
 }
 
 export function gradeMove(g, chosen, study = studyMove(g)) {
-  const { s, evs, flip } = study;
+  const { s, evs, flip, neutral } = study;
   const out = grade({ kind: 'play', count: s.count, chosen, evs, basic: basicMove(s.rules, s.cards, s.up, s.can), bet: s.bet });
-  return { ...out, hand: describe(s.cards), up: s.up, flip };
+  return { ...out, hand: describe(s.cards), up: s.up, flip, neutral };
 }
 
 function grade({ kind, count, chosen, evs, basic, bet, ...rest }) {
@@ -148,12 +148,14 @@ export function reason(r) {
   }
   if (r.kind === 'insurance') {
     const pct = `${(r.tens * 100).toFixed(1)}%`;
+    if (pct === '33.3%') return 'About a third of unseen cards are tens, which is where insurance breaks even.';
     return `About ${pct} of unseen cards are tens. Insurance pays off above 33.3%.`;
   }
   if (r.best !== r.basic) {
     // The count moved the play only if basic strategy's move really costs something here.
     const evBasic = r.options.find((o) => o.move === r.basic)?.ev ?? -Infinity;
-    if (r.options[0].ev - evBasic <= CONFIG.coach.closeCall) return `Basic strategy says ${lower(r.basic)}, but with these cards it is a coin flip.`;
+    if (r.options[0].ev - evBasic <= CONFIG.coach.closeCall) return `Basic strategy says ${lower(r.basic)}. Here ${lower(r.best)} is just as good.`;
+    if (r.neutral === r.best) return `Basic strategy says ${lower(r.basic)}. The cards on the table make ${lower(r.best)} better, even at a true count of 0.${flipText(r)}`;
     return `Basic strategy says ${lower(r.basic)}. At ${tc}, ${lower(r.best)} is better.${flipText(r)}`;
   }
   return `${MOVE_NAME[r.best]} is basic strategy, and ${tc} doesn't change it.${flipText(r)}`;
@@ -161,5 +163,6 @@ export function reason(r) {
 
 function flipText(r) {
   if (!r.flip) return '';
+  if (signed(r.flip.tc) === signed(r.count.tc)) return ` It is right on the edge of ${lower(r.flip.to)}.`;
   return ` It becomes ${lower(r.flip.to)} ${r.flip.above ? 'above' : 'below'} ${signed(r.flip.tc)}.`;
 }

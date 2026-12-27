@@ -165,8 +165,8 @@ function drawControls() {
   if (!kids && view.bankroll < CONFIG.minBet) {
     kids = [el('div', { cls: 'ask', text: 'You are out of chips.' }), btn('w6 solid', `Buy in for ${money(CONFIG.bankroll)}`, buyIn)];
   }
-  if (!kids && shoeDone(game)) {
-    kids = [el('div', { cls: 'ask', text: 'Cut card is out. Time to shuffle.' }), btn('w6 solid', 'See shoe report', showReport, off)];
+  if (!kids && (shoeDone(game) || view.newRules)) {
+    kids = [el('div', { cls: 'ask', text: view.newRules ? 'New rules, new shoe.' : 'Cut card is out. Time to shuffle.' }), btn('w6 solid', 'See shoe report', showReport, off)];
   }
   if (!kids) {
     const top = Math.min(CONFIG.maxBet, view.bankroll);
@@ -249,7 +249,8 @@ function endRound() {
   if (view.bet > game.bankroll) view.bet = Math.floor(game.bankroll / 5) * 5;
   const results = view.hands.map((h) => RESULT[h.result]).join(', ');
   $('say').textContent = `Dealer ${totalText(view.dealer)}. ${results}. ${game.net < 0 ? 'Down' : 'Up'} ${money(Math.abs(game.net))}.`;
-  if (shoeDone(game)) setTimeout(() => { if (!view.reported && !sheetClose && shoeDone(game)) showReport(); }, 1600);
+  const over = () => shoeDone(game) || view.newRules;
+  if (over()) setTimeout(() => { if (!view.reported && !sheetClose && over()) showReport(); }, 1600);
 }
 
 function took(grade) {
@@ -263,8 +264,7 @@ function setBet(x) {
 }
 
 function doDeal() {
-  if (view.busy || !canBet(game, view.bet) || shoeDone(game)) return;
-  if (view.newRules) startShoe(); // rules changed mid-hand: the new shoe starts here
+  if (view.busy || !canBet(game, view.bet) || shoeDone(game) || view.newRules) return;
   took(gradeBet(game, view.bet));
   view.dealer = [];
   view.hands = [{ cards: [], bet: view.bet }];
@@ -326,8 +326,8 @@ function openSheet(title, doneText, body, onClose) {
     sheetClose = null;
     $('scrim').hidden = true;
     $('app').inert = false;
-    onClose?.();
     if (back?.isConnected) back.focus();
+    onClose?.();
   };
 }
 
@@ -364,7 +364,6 @@ function chartEl(rules) {
 }
 
 function showSettings() {
-  const before = JSON.stringify(rulesFrom(settings));
   const rows = [];
   for (const [key, c] of Object.entries(SETTINGS.choices)) {
     const note = el('p', { cls: 'set-blurb', text: option(key, settings[key]).note });
@@ -399,7 +398,7 @@ function showSettings() {
   drawChart();
   const how = [
     'Count: 2 to 6 are +1, 7 to 9 are 0, tens and aces are −1. The running count divided by the decks left is the true count.',
-    'Moves: the coach works out the average result of every move from the cards a counter would expect to be left, given the running count, the decks left and the cards on the table. It plays out every possible draw. Moves within 0.2% of a bet of each other both count as right.',
+    'Moves: the coach works out the average result of every move from the cards a counter would expect to be left, given the running count, the decks left and the cards on the table. It plays out the possible draws. Moves within 0.2% of a bet of each other both count as right.',
     'Bets: your edge at each true count comes from the same maths, about half a percent per count. The suggested bet is half of the Kelly bet for your bankroll, and anything from half to double that is graded as right.',
     'Table: blackjack pays 3 to 2, double any two cards, double after a split, up to four hands, split aces get one card, and the dealer checks for blackjack first.',
     'It is an average, so good moves often lose. Play money only.',
@@ -409,8 +408,9 @@ function showSettings() {
     el('details', {}, [el('summary', { text: 'Basic strategy chart' }), chartBox]),
     el('details', {}, [el('summary', { text: 'How the coach works' }), el('div', {}, how)]),
   ], () => {
-    if (JSON.stringify(rulesFrom(settings)) !== before) view.newRules = true;
-    if (view.newRules && game.phase === 'bet' && !view.busy) startShoe();
+    // Rules never change under a hand, a bet or an unread report: finish the hand, show the grades, then shuffle.
+    view.newRules = JSON.stringify(rulesFrom(settings)) !== JSON.stringify(game.rules);
+    if (view.newRules && game.phase === 'bet' && !view.busy) (rec.rounds ? showReport : startShoe)();
   });
 }
 

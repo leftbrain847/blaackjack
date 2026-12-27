@@ -1,7 +1,8 @@
 // Basic strategy charts and the edge by true count, both worked out by the solver in ev.mjs (nothing typed in by hand).
 // tools/gen_tables.mjs runs this once per rule set and saves the results in tables.data.mjs.
+import { hiloTag } from './cards.mjs';
 import { CONFIG } from './config.mjs';
-import { bestMove, countOf, fullShoe, moveEVs, roundEdge, unseenFor } from './ev.mjs';
+import { bestMove, countOf, fullShoe, moveEVs, roundEdge } from './ev.mjs';
 
 export const UPS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 1]; // chart columns
 export const HARD = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
@@ -52,8 +53,13 @@ export function makeChart(rules) {
   return { hard, soft, pairs };
 }
 
+// A full-size shoe whose mix of cards has the given true count. Keeping the size means true 0 is the real house edge
+// off the top; a half-dealt shoe here would hand a 2-deck player single-deck odds.
+export function tilted(decks, tc) {
+  return fullShoe(decks).map((n, v) => n * (1 - (hiloTag(v) * tc) / 40));
+}
+
 export function makeEdges(rules) {
-  const unseen = 26 * rules.decks; // half the shoe left
-  return EDGE_TCS.map((tc) => +roundEdge(unseenFor({ decks: rules.decks, rc: (tc * unseen) / 52, unseen }), rules, CONFIG.blackjackPays).toFixed(5));
+  return EDGE_TCS.map((tc) => +roundEdge(tilted(rules.decks, tc), rules, CONFIG.blackjackPays).toFixed(5));
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Rebuild src/tables.data.mjs: basic strategy and edge by true count for every rule set the settings offer.
-//   node tools/gen_tables.mjs          (about 2 minutes)
+//   node tools/gen_tables.mjs          (a minute or two)
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { rulesKey } from '../src/config.mjs';

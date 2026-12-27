@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { basicMove, edgeAt } from '../src/coach.mjs';
 import { CONFIG, DEFAULT_RULES } from '../src/config.mjs';
 import { bestMove, countOf, dealerOdds, fullShoe, insuranceEV, moveEVs, roundEdge, solver, unseenFor } from '../src/ev.mjs';
-import { makeChart } from '../src/strategy.mjs';
+import { EDGE_TCS, makeChart } from '../src/strategy.mjs';
 import { TABLES } from '../src/tables.data.mjs';
 import { simulate } from '../tools/simulate.mjs';
 
@@ -125,4 +125,13 @@ test('basic strategy falls back when a move is closed', () => {
   assert.equal(b(hand(2, 2), 9, only), 'hit');
   assert.equal(b(hand(1, 13), 9, only), 'stand');
   assert.equal(bestMove({ a: 1, b: 2 }), 'b');
+});
+
+test('for every rule set, the edge at true 0 is the solver\'s house edge for a fresh shoe', () => {
+  for (const [key, t] of Object.entries(TABLES)) {
+    const rules = { decks: Number(key[0]), h17: key[1] === 'H', surrender: key[2] === 'R' };
+    near(t.edge[EDGE_TCS.indexOf(0)], roundEdge(fullShoe(rules.decks), rules, CONFIG.blackjackPays), 1e-5, key);
+    assert.ok(t.edge[EDGE_TCS.indexOf(0)] < 0, `${key}: the house is ahead off the top`);
+    for (let i = 1; i < t.edge.length; i++) assert.ok(t.edge[i] > t.edge[i - 1], `${key} edge rises with the count`);
+  }
 });

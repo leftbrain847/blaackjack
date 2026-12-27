@@ -209,3 +209,16 @@ test('words and totals', () => {
   assert.equal(money(-12.5), '−$12.50');
   assert.deepEqual(handTotal([{ r: 1 }, { r: 1 }, { r: 9 }]), { total: 21, soft: true, hard: 11 });
 });
+
+test('coach: says when the cards, not the count, beat basic strategy', () => {
+  const g = rig([5, 10, 8, 9, 3]);
+  deal(g, 10);
+  act(g, 'hit');
+  g.rc = 0;
+  const r = gradeMove(g, 'hit');
+  assert.equal(r.basic, 'hit');
+  assert.equal(r.best, 'stand');
+  assert.match(reason(r), /cards on the table|just as good/);
+  const edge = { ...r, flip: { tc: r.count.tc + 0.01, to: 'hit', above: false }, basic: 'stand' };
+  assert.match(reason(edge), /right on the edge of hit/);
+});

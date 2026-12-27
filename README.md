@@ -1,12 +1,12 @@
 # Blackjack
 
-A blackjack game for practising card counting. You keep the Hi-Lo count, size your bets and play the hands. With **Teaching** on, a coach grades each bet and move *after* you make it, using the count and exact odds. With it off, the grades wait for the end of the shoe. Tap Count to peek at any time.
+A blackjack game for practising card counting. You keep the Hi-Lo count, size your bets and play the hands. With **Teaching** on, a coach grades each bet and move *after* you make it, using the count and the odds of every move. With it off, the grades wait for the end of the shoe. Tap Count to peek at any time.
 
 One self-contained page, for phone or desktop. Play money only.
 
 **How the coach works**
 
-- `src/ev.mjs` works out the average result of every move by playing out every draw from the cards a counter would expect to be left (running count, decks left, cards on the table).
+- `src/ev.mjs` works out the average result of every move by playing out the draws from the cards a counter would expect to be left (running count, decks left, cards on the table).
 - Basic strategy and the edge at each true count come from the same solver (`src/tables.data.mjs`, made by `tools/gen_tables.mjs`). Nothing is typed in by hand.
 - Bets: half the Kelly bet for your edge and bankroll. Half to double that is graded as right.
 - Default table: 6 decks, dealer hits soft 17, late surrender, double after split, blackjack pays 3 to 2. Decks, soft 17, surrender, shoe depth and deal speed are in settings.
@@ -21,7 +21,7 @@ No dependencies (Node 22+). Keys: H hit, S stand, D double, P split, R surrender
 
 | Command | Does |
 | --- | --- |
-| `node tools/gen_tables.mjs` | rebuild the strategy and edge tables (about a minute) |
+| `node tools/gen_tables.mjs` | rebuild the strategy and edge tables (a minute or two) |
 | `node tools/simulate.mjs 5000000 1` | play 5 million rounds on the table engine (rounds, seed) |
 
 ## Test
