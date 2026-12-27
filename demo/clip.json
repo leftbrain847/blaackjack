@@ -1,0 +1,14 @@
+{
+  "seconds": 8,
+  "selector": "#app",
+  "steps": [
+    { "tap": "#deal" },
+    { "wait": 2200 },
+    { "start": true },
+    { "wait": 900 },
+    { "tap": "#controls > button:not(:disabled) >> nth=0" },
+    { "wait": 2600 },
+    { "tap": "#controls > button:not(:disabled) >> nth=0" },
+    { "wait": 3000 }
+  ]
+}
